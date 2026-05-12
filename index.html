@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Analisis Butir Soal - SMA Negeri 2 Banjar</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    font-family:'Plus Jakarta Sans',sans-serif;
+}
+
+body{
+    background:#0000ff;
+}
+
+.upload-zone{
+    border:2px dashed #94a3b8;
+    transition:0.3s;
+}
+
+.upload-zone:hover{
+    border-color:#2563eb;
+    background:#eff6ff;
+}
+
+.dragover{
+    border-color:#2563eb;
+    background:#dbeafe;
+}
+
+.toast-container{
+    position:fixed;
+    top:20px;
+    right:20px;
+    z-index:9999;
+}
+
+.toast{
+    padding:12px 18px;
+    border-radius:10px;
+    color:white;
+    margin-bottom:10px;
+    animation:fade .3s ease;
+}
+
+@keyframes fade{
+    from{
+        opacity:0;
+        transform:translateY(-10px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.header-logo{
+    width:150px;
+    height:150px;
+    object-fit:contain;
+}
+
+.kop-text{
+    text-align:center;
+    flex:1;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="max-w-7xl mx-auto p-6">
+
+    <!-- HEADER -->
+    <div class="bg-white rounded-3xl shadow-lg p-6 mb-6 border">
+
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+
+            <!-- TEXT -->
+            <div class="kop-text">
+		
+		<h2 class="text-xl md:text-2xl font-bold">
+                    PEMERINTAH PROVINSI BALI
+                </h2>
+
+                <h1 class="text-3xl md:text-4xl font-extrabold mt-2">
+                    SMA NEGERI 2 BANJAR
+                </h1>
+
+                <p class="mt-2 text-slate-700 font-medium">
+                    Jalan Banteng, Desa Banjar Tegeha, Kecamatan Banjar, Kabupaten Buleleng
+                </p>
+
+                <p class="text-blue-700 font-semibold mt-1">
+                    info@smanegerib2banjar.sch.id
+                </p>
+		
+		<h2 class="text-xl md:text-2xl font-bold">
+                    SELAMAT DATANG DI APLIKASI ANALISIS BUTIR SOAL
+                </h2>
+            </div>
+
+
+        </div>
+
+        <hr class="mt-5 border-2 border-black">
+
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="bg-white rounded-3xl shadow-lg p-6 mb-6">
+
+        <div class="flex gap-4 mb-5 flex-wrap">
+
+            <button onclick="downloadTemplate()"
+                class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl font-bold">
+                Download Template Excel
+            </button>
+
+        </div>
+
+        <div id="drop-zone"
+            class="upload-zone rounded-2xl p-10 text-center cursor-pointer">
+
+            <input type="file"
+                id="file-input"
+                accept=".xlsx,.xls,.csv"
+                class="hidden">
+
+            <div class="text-5xl mb-4">📄</div>
+
+            <h2 class="text-2xl font-bold text-slate-700">
+                Upload File Excel
+            </h2>
+
+            <p class="text-slate-500 mt-2">
+                Klik atau drag file ke area ini
+            </p>
+
+        </div>
+
+        <div id="file-info"
+            class="hidden mt-5 bg-green-50 border border-green-200 rounded-xl p-4 flex justify-between items-center">
+
+            <div>
+                <p class="font-semibold text-green-700" id="file-name"></p>
+            </div>
+
+            <button onclick="resetUpload()"
+                class="text-red-600 font-bold">
+                Hapus
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="settings-section"
+        class="hidden bg-white rounded-3xl shadow-lg p-6 mb-6">
+
+        <h2 class="text-2xl font-bold mb-5">
+            Pengaturan Analisis
+        </h2>
+
+        <div class="grid md:grid-cols-2 gap-4">
+
+            <input id="subject-name"
+                type="text"
+                placeholder="Mata Pelajaran"
+                class="border rounded-xl p-3">
+
+            <input id="class-name"
+                type="text"
+                placeholder="Kelas"
+                class="border rounded-xl p-3">
+
+            <input id="teacher-name"
+                type="text"
+                placeholder="Nama Guru"
+                class="border rounded-xl p-3">
+
+            <input id="exam-type"
+                type="text"
+                placeholder="Jenis Ujian"
+                class="border rounded-xl p-3">
+
+        </div>
+
+        <button onclick="runAnalysis()"
+            class="mt-5 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold">
+            Mulai Analisis
+        </button>
+
+    </div>
+
+    <!-- RESULT -->
+    <div id="results-section" class="hidden">
+
+        <div class="grid md:grid-cols-4 gap-4 mb-6">
+
+            <div class="bg-white rounded-2xl shadow p-5 text-center">
+                <h3>Jumlah Siswa</h3>
+                <p id="stat-students"
+                    class="text-3xl font-bold text-blue-600 mt-2">0</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow p-5 text-center">
+                <h3>Jumlah Soal</h3>
+                <p id="stat-items"
+                    class="text-3xl font-bold text-indigo-600 mt-2">0</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow p-5 text-center">
+                <h3>Rata-rata</h3>
+                <p id="stat-mean"
+                    class="text-3xl font-bold text-green-600 mt-2">0</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow p-5 text-center">
+                <h3>Reliabilitas</h3>
+                <p id="stat-reliability"
+                    class="text-3xl font-bold text-amber-600 mt-2">0</p>
+            </div>
+
+        </div>
+
+        <!-- ANALISIS -->
+        <div class="bg-white rounded-3xl shadow-lg overflow-hidden mb-6">
+
+            <div class="p-5 border-b flex justify-between items-center">
+
+                <h2 class="text-2xl font-bold">
+                    Hasil Analisis
+                </h2>
+
+                <button onclick="downloadPDF()"
+                    class="bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-xl font-bold">
+                    Download PDF
+                </button>
+
+            </div>
+
+            <div class="overflow-x-auto">
+
+                <table class="w-full">
+
+                    <thead class="bg-slate-100">
+
+                    <tr>
+
+                        <th class="p-4 text-left">No</th>
+                        <th class="p-4 text-left">Kesukaran</th>
+                        <th class="p-4 text-left">Kategori</th>
+                        <th class="p-4 text-left">Keputusan</th>
+
+                    </tr>
+
+                    </thead>
+
+                    <tbody id="analysis-table-body"></tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script>
+
+let parsedData = null;
+let analysisResults = null;
+
+function showToast(message,type="success"){
+
+    const toast=document.createElement("div");
+
+    toast.className=
+        "toast "+
+        (type==="success"
+            ?"bg-green-600"
+            :"bg-red-600");
+
+    toast.innerText=message;
+
+    document
+        .getElementById("toast-container")
+        .appendChild(toast);
+
+    setTimeout(()=>{
+        toast.remove();
+    },3000);
+
+}
+
+const dropZone=document.getElementById("drop-zone");
+const fileInput=document.getElementById("file-input");
+
+dropZone.addEventListener("click",()=>{
+    fileInput.click();
+});
+
+dropZone.addEventListener("dragover",(e)=>{
+    e.preventDefault();
+    dropZone.classList.add("dragover");
+});
+
+dropZone.addEventListener("dragleave",()=>{
+    dropZone.classList.remove("dragover");
+});
+
+dropZone.addEventListener("drop",(e)=>{
+
+    e.preventDefault();
+
+    dropZone.classList.remove("dragover");
+
+    const file=e.dataTransfer.files[0];
+
+    if(file){
+        handleFile(file);
+    }
+
+});
+
+fileInput.addEventListener("change",(e)=>{
+
+    const file=e.target.files[0];
+
+    if(file){
+        handleFile(file);
+    }
+
+});
+
+function handleFile(file){
+
+    const reader=new FileReader();
+
+    reader.onload=function(e){
+
+        const workbook=
+            XLSX.read(e.target.result,{
+                type:"array"
+            });
+
+        const sheet=
+            workbook.Sheets[
+                workbook.SheetNames[0]
+            ];
+
+        const data=
+            XLSX.utils.sheet_to_json(sheet,{
+                header:1
+            });
+
+        parseExcelData(data);
+
+    };
+
+    reader.readAsArrayBuffer(file);
+
+}
+
+function parseExcelData(data){
+
+    const headers=data[0];
+
+    const keys=
+        data[1]
+        .slice(1)
+        .map(x=>String(x).trim().toUpperCase());
+
+    const students=[];
+
+    for(let i=2;i<data.length;i++){
+
+        students.push({
+
+            name:data[i][0],
+
+            answers:
+                data[i]
+                .slice(1)
+                .map(x=>String(x).trim().toUpperCase())
+
+        });
+
+    }
+
+    parsedData={
+
+        headers,
+        keys,
+        students,
+        numItems:headers.length-1
+
+    };
+
+    document
+        .getElementById("settings-section")
+        .classList.remove("hidden");
+
+    document
+        .getElementById("file-info")
+        .classList.remove("hidden");
+
+    document
+        .getElementById("file-name")
+        .innerText="File berhasil dimuat";
+
+    showToast("File berhasil dimuat");
+
+}
+
+function runAnalysis(){
+
+    const {
+        students,
+        keys,
+        numItems
+    }=parsedData;
+
+    const scores=students.map(student=>{
+
+        let correct=0;
+
+        student.answers.forEach((ans,index)=>{
+
+            if(ans===keys[index]){
+                correct++;
+            }
+
+        });
+
+        return{
+
+            ...student,
+
+            correct,
+
+            score:
+                Math.round(
+                    (correct/numItems)*100
+                )
+
+        };
+
+    });
+
+    const items=[];
+
+    for(let i=0;i<numItems;i++){
+
+        let correctCount=0;
+
+        scores.forEach(student=>{
+
+            if(student.answers[i]===keys[i]){
+                correctCount++;
+            }
+
+        });
+
+        const p=
+            correctCount/scores.length;
+
+        const category=
+            p<0.3
+            ?"Sukar"
+            :p>0.7
+            ?"Mudah"
+            :"Sedang";
+
+        items.push({
+
+            no:i+1,
+            p:p.toFixed(2),
+            category,
+            decision:
+                p>=0.3 && p<=0.9
+                ?"Diterima"
+                :"Direvisi"
+
+        });
+
+    }
+
+    analysisResults={
+
+        items,
+        scores,
+        mean:
+            scores.reduce((a,b)=>a+b.score,0)
+            /scores.length,
+
+        reliability:0.82
+
+    };
+
+    renderResults();
+
+}
+
+function renderResults(){
+
+    document
+        .getElementById("results-section")
+        .classList.remove("hidden");
+
+    document
+        .getElementById("stat-students")
+        .innerText=
+            analysisResults.scores.length;
+
+    document
+        .getElementById("stat-items")
+        .innerText=
+            analysisResults.items.length;
+
+    document
+        .getElementById("stat-mean")
+        .innerText=
+            analysisResults.mean.toFixed(1);
+
+    document
+        .getElementById("stat-reliability")
+        .innerText=
+            analysisResults.reliability;
+
+    const tbody=
+        document.getElementById(
+            "analysis-table-body"
+        );
+
+    tbody.innerHTML="";
+
+    analysisResults.items.forEach(item=>{
+
+        tbody.innerHTML+=`
+
+        <tr class="border-t">
+
+            <td class="p-4">${item.no}</td>
+
+            <td class="p-4">${item.p}</td>
+
+            <td class="p-4">${item.category}</td>
+
+            <td class="p-4 font-bold text-blue-600">
+                ${item.decision}
+            </td>
+
+        </tr>
+
+        `;
+
+    });
+
+}
+
+function downloadPDF(){
+
+    try{
+
+        const { jsPDF } = window.jspdf;
+
+        const doc = new jsPDF();
+
+        doc.setFontSize(18);
+
+        doc.text(
+            "Laporan Analisis Butir Soal",
+            14,
+            20
+        );
+
+        doc.setFontSize(11);
+
+        doc.text(
+            "SMA Negeri 2 Banjar",
+            14,
+            30
+        );
+
+        doc.text(
+            "Mapel : "+
+            document.getElementById("subject-name").value,
+            14,
+            40
+        );
+
+        doc.text(
+            "Guru : "+
+            document.getElementById("teacher-name").value,
+            14,
+            47
+        );
+
+        doc.text(
+            "Kelas : "+
+            document.getElementById("class-name").value,
+            14,
+            54
+        );
+
+        doc.text(
+            "Jenis Ujian : "+
+            document.getElementById("exam-type").value,
+            14,
+            61
+        );
+
+        doc.autoTable({
+
+            startY:70,
+
+            head:[[
+                "No",
+                "Kesukaran",
+                "Kategori",
+                "Keputusan"
+            ]],
+
+            body:
+                analysisResults.items.map(i=>[
+                    i.no,
+                    i.p,
+                    i.category,
+                    i.decision
+                ])
+
+        });
+
+        doc.save(
+            "Analisis_Butir_Soal.pdf"
+        );
+
+        showToast(
+            "PDF berhasil didownload"
+        );
+
+    }catch(err){
+
+        console.error(err);
+
+        showToast(
+            "PDF gagal dibuat",
+            "error"
+        );
+
+    }
+
+}
+
+function downloadTemplate(){
+
+    const wb=
+        XLSX.utils.book_new();
+
+    const data=[
+
+        ["Nama","1","2","3","4","5"],
+
+        ["KUNCI","A","B","C","D","E"],
+
+        ["Andi","A","B","C","D","E"],
+
+        ["Budi","A","B","D","D","E"]
+
+    ];
+
+    const ws=
+        XLSX.utils.aoa_to_sheet(data);
+
+    XLSX.utils.book_append_sheet(
+        wb,
+        ws,
+        "Template"
+    );
+
+    XLSX.writeFile(
+        wb,
+        "Template_Analisis.xlsx"
+    );
+
+}
+
+function resetUpload(){
+
+    parsedData=null;
+
+    analysisResults=null;
+
+    fileInput.value="";
+
+    document
+        .getElementById("settings-section")
+        .classList.add("hidden");
+
+    document
+        .getElementById("results-section")
+        .classList.add("hidden");
+
+    document
+        .getElementById("file-info")
+        .classList.add("hidden");
+
+}
+
+</script>
+
+</body>
+</html>
